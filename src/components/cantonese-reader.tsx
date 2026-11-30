@@ -27,7 +27,6 @@ export default function CantoneseReader({ text, onChange, script }: { text: stri
           <button type="button" onClick={async () => { try { const value = await navigator.clipboard.readText(); if (Array.from(value).length > 12000) { setMessage("粘贴内容超过 12000 字，请缩短后重试。"); return; } edit(value); } catch { setMessage("无法读取剪贴板，请直接粘贴到输入框。"); } }}>粘贴</button>
           <button type="button" disabled={!text} onClick={() => edit("")}>清空</button>
         </div></div>
-        <p className="service-help">直接显示粤拼，不调用翻译服务；点击播放才使用 Ondoku 朗读额度。</p>
         {valid ? <><div className={styles.annotationLabel}><AudioLines size={15} /> 粤拼与发音</div><JyutpingText key={output} text={output} /></> : <div className={styles.empty}><AudioLines size={30} /><p>{length > 12000 ? "内容超过 12000 字，请缩短后朗读。" : "输入粤语后，在这里查看粤拼与播放发音。"}</p></div>}
       </div>
     </section>

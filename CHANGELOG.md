@@ -1,5 +1,11 @@
 # 更新记录
 
+## 未发布
+
+- 精简重复的操作说明，将服务与用量入口移至页面底部右侧，避免窄屏遮挡。
+
+- 安全维护：Next.js 从 16.4.3 升级至 16.4.6，修复 npm 审计报告中的缓存泄露、响应混淆、Edge Cookie 暴露和 SVG 校验绕过问题。
+
 ## [v2.4](https://github.com/Wendyadjn/its-time-to-save-your-CUND/tree/v2.4) · 启动器预览
 
 - 增加 Mac、Windows 和 Linux 入口与共享生产启动器。

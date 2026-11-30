@@ -61,16 +61,14 @@ export default function JyutpingText({ text, suspectTexts = [] }: { text: string
       </span>)}
     </p>
     <details className="speech-privacy"><summary>语音服务与额度说明</summary><p>播放文字会发送至 Ondoku，生成音频使用账户字数额度，服务会保留生成历史。</p></details>
-    <p role="status" className="speech-status">{speechError || (!tts ? "朗读未配置；可继续查看粤拼和单字读音。" : playing && active === null ? "正在准备 Ondoku 音频…" : active === -1 ? "正在朗读全文" : active !== null ? `正在朗读第 ${active + 1} 句` : "句首按钮播放整句，点击汉字查看读音。")}</p>
+    <p role="status" className="speech-status">{speechError || (!tts ? "朗读未配置；可继续查看粤拼和单字读音。" : playing && active === null ? "正在准备 Ondoku 音频…" : active === -1 ? "正在朗读全文" : active !== null ? `正在朗读第 ${active + 1} 句` : "")}</p>
     <dialog ref={dialog} className="character-dialog" onCancel={stop} aria-labelledby={titleId}>
       <form method="dialog" onSubmit={stop}><button className="dialog-close" aria-label="关闭读音详情">×</button></form>
       <h3 id={titleId}>{selected?.character}</h3>
       <p>粤拼 <strong>{selected?.jyutping ?? "词库暂未收录"}</strong></p>
-      <small>数字 1–6 表示粤语声调。自动注音请结合上下文核对。</small>
       <button className="primary" disabled={!tts || !selected?.jyutping} onClick={() => selected && speak([selected.character])}><Volume2 size={16} />再听一次</button>
       {speedControl}
       <p role="status" className="speech-status">{speechError || (playing ? "正在准备或播放单字" : "")}</p>
-      <p className="character-next">普通话拼音与释义将在后续阶段接入。单字声调可能与句中读音不同。</p>
     </dialog>
   </div>;
 }

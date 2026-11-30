@@ -212,7 +212,6 @@ export default function VoiceRecorder({ script, serviceName = "Groq", provider, 
     <div className="voice-panel">
       <span className={`voice-icon ${status === "recording" ? "is-recording" : ""}`}><AudioLines size={38} /></span>
       <h2>语音转译</h2>
-      <p>点击录音或上传文件，停止录音后可先试听，再开始转写。</p>
       <div className="record-controls">
         {status === "recording" ? <button className="primary" onClick={() => { if (recorder.current?.state === "recording") recorder.current.stop(); releaseMicrophone(); }}><Square size={17} />停止录音 · {seconds}s</button>
           : <button className="primary" disabled={busy || recording} onClick={startRecording}><Mic size={18} />{status === "requesting" ? "等待麦克风权限…" : "开始录音"}</button>}
@@ -228,7 +227,7 @@ export default function VoiceRecorder({ script, serviceName = "Groq", provider, 
     <p role="status" className={`feedback ${needsReview ? "error" : ""}`}>{busy ? (status === "transcribing" ? "正在识别粤语录音…" : "转写已保留，正在翻译普通话…") : notice}</p>
     <div className="voice-results">
       <section className={`result-card result-${transcriptState}`}><h3>粤语转写 <small>{transcriptState === "confirmed" ? "已确认校对" : transcriptState === "review" ? (needsReview ? "含疑似未识别片段 · 待校对" : "机器转写 · 待校对") : transcriptState === "error" ? "转写失败" : transcriptState === "pending" ? "正在转写" : transcriptState === "edited" ? "已编辑 · 请重新翻译" : "待转写"}</small></h3>
-        {segments.length > 0 && <div className="transcript-segments" aria-label="分段转写校对"><small className="voice-help">原始机器分段 · 警示片段需复听；在下方校对原文后再确认翻译。</small>{segments.map((segment, index) => <div key={index} className={segment.issue ? "transcript-segment is-uncertain" : "transcript-segment"}>
+        {segments.length > 0 && <div className="transcript-segments" aria-label="分段转写校对">{segments.map((segment, index) => <div key={index} className={segment.issue ? "transcript-segment is-uncertain" : "transcript-segment"}>
           <small>{segment.start !== null && segment.end !== null ? `${segment.start.toFixed(1)}–${segment.end.toFixed(1)} 秒 · ` : ""}{segment.issue ? `⚠ ${segment.issue}` : "机器识别 · 请核对"}</small>
           <p>{convertScript(segment.text, resolved)}</p>
           {segment.start !== null && segment.end !== null && <button type="button" className="text-action" onClick={() => { stopReplay.current?.(); const audio = originalAudio.current; if (audio) stopReplay.current = playAudioSegment(audio, segment.start!, segment.end!, () => setError("原音播放失败，请使用上方播放器重试。")); }}>复听本句原音</button>}
@@ -238,7 +237,7 @@ export default function VoiceRecorder({ script, serviceName = "Groq", provider, 
         <button className="text-action" disabled={!aiAvailable || !transcript.trim() || busy || recording || Array.from(transcript).length > MAX_LENGTH} onClick={() => processAudio(true)}>{needsReview ? "已对照原音校对，翻译普通话" : "确认原文并翻译普通话"}</button>
         {text && Array.from(text).length <= MAX_LENGTH && <JyutpingText key={text} text={text} suspectTexts={segments.filter(segment => segment.issue).map(segment => convertScript(segment.text, resolved))} />}
       </section>
-      <section className={`result-card result-${translationState}`}><h3>普通话翻译 <small>{translationState === "success" ? "✓ 已翻译" : translationState === "error" ? "翻译失败 · 粤语原文已保留" : translationState === "blocked" ? "转写待校对 · 已暂停翻译" : translationState === "pending" ? "正在翻译" : "待翻译"}</small></h3>{translation ? <p className="voice-translation" lang="zh-CN">{convertScript(translation, resolved)}</p> : <p className="voice-help">{translationState === "blocked" ? "存在疑似未识别的片段，请先复听并校对左侧原文，避免将猜测当作译文。" : translationState === "error" ? "翻译未完成。左侧粤语原文已保留，可校对后点击“翻译普通话”重试。" : "转写完成后自动翻译；翻译失败时仍保留粤语原文。"}</p>}</section>
+      <section className={`result-card result-${translationState}`}><h3>普通话翻译 <small>{translationState === "success" ? "✓ 已翻译" : translationState === "error" ? "翻译失败 · 粤语原文已保留" : translationState === "blocked" ? "转写待校对 · 已暂停翻译" : translationState === "pending" ? "正在翻译" : "待翻译"}</small></h3>{translation ? <p className="voice-translation" lang="zh-CN">{convertScript(translation, resolved)}</p> : <p className="voice-help">{translationState === "blocked" ? "存在疑似未识别的片段，请先复听并校对左侧原文，避免将猜测当作译文。" : translationState === "error" ? "翻译未完成。左侧粤语原文已保留，可校对后点击“翻译普通话”重试。" : ""}</p>}</section>
     </div>
     {transcript.trim() && <SaveHistory disabled={busy || recording} audio={file} draft={{ kind: "voice", title: Array.from(transcript.trim().split("\n")[0]).slice(0, 60).join(""), direction: "cantonese-mandarin", sourceText: transcript, originalText, resultText: translation, provider: recordProvider, script, segments }} />}
     <p className="mode-notice">自动转写可能漏字、误识别或将粤语写成普通话，请对照原音校对。仅点击“保存到历史”才会云端留存；未保存的内容离开标签页后清除。</p>
