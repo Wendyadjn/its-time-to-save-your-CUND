@@ -43,6 +43,10 @@ export default function ServicesPanel({ provider }: { provider: string }) {
       <h3>本站每日上限</h3>
       <p className="service-help">{data.day} · 香港时间每日重置 · 以下为本服务器所有使用者的合计用量</p>
       <div className="service-grid">{services.map(service => {
+        if (provider === "local" && service.id !== "tts") return <article className="service-card" key={service.id}>
+          <h3>{service.name}</h3><b>本机运行 · 不使用 API 额度</b>
+          <p className="service-help">{service.id === "translate" ? "混元翻译 1.5 · 1.8B" : "Whisper Small"}</p>
+        </article>;
         const used = Object.entries(data.counters).filter(([key]) => key.startsWith(service.id + ":")).reduce((sum, [, row]) => sum + row.attempts, 0);
         const activeProvider = service.id === "tts" ? "ondoku" : provider;
         const rows = service.id === "tts" ? [{ id: "ondoku", name: "Ondoku · HiuGaai", configured: data.ondokuConfigured }] : data.providers;

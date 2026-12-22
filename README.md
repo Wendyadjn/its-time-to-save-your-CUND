@@ -1,8 +1,8 @@
-# Cantonese Learning Assistant
+# Cantonese Learning Assistant · 粤语学习工具
 
 用于粤语学习的 Web 应用，支持粤普双向翻译、粤拼标注、互动朗读和录音转写，并可将学习内容保存到私有云端历史。
 
-当前版本：[v2.4](https://github.com/Wendyadjn/its-time-to-save-your-CUND/tree/v2.4)（启动器预览） · [更新记录](CHANGELOG.md)
+当前版本：[v2.5](https://github.com/Wendyadjn/its-time-to-save-your-CUND/tree/v2.5)（本机 AI 与历史记录） · [更新记录](CHANGELOG.md)
 
 ## 功能
 
@@ -12,10 +12,13 @@
 | 粤语朗读 | 直接输入粤语段落显示粤拼 |
 | 粤拼与朗读 | 汉字对齐粤拼；播放全文、单句或单字，支持 1–2 倍速；使用 Ondoku HiuGaai 声线 |
 | 语音转译 | 录音或上传音频，转写粤语并翻译为普通话；疑似不可靠片段需人工校对 |
-| 私有历史 | 邮箱登录后手动保存文字，可选保存原音；支持搜索、复听、继续编辑与删除 |
+| 本机历史 | 无需登录，手动保存文字和可选原音，可重新打开与删除 |
+| 私有云端历史 | 邮箱登录后手动保存文字，可选保存原音；支持搜索、复听、继续编辑与删除 |
 | 服务与用量 | 切换 Groq / 硅基流动，查看调用状态、本站每日上限和可获取的官方额度信息 |
 
 ## 本地运行
+
+Apple 芯片 Mac 可选用[本机翻译和转写](docs/local-ai.md)，不消耗翻译或转写 API 额度。
 
 新增双击入口：macOS 使用 `Start.command`，Windows x64 使用 `Start.cmd`。首次自动准备环境；详细步骤与尚未验证的平台见 [本地启动指南](docs/local-start.md)。下面保留手动启动方式。
 

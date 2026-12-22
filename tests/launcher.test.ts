@@ -26,7 +26,7 @@ test('健康检查使用新连接与动态查询，验证实例身份',async()=>
  const {ready}=await import('../scripts/launch.mjs');
  const server=createServer((req,res)=>{
   assert.ok(req.url?.startsWith('/api/health?check='));
-  res.setHeader('Content-Type','application/json');res.end(JSON.stringify({app:'olivia-cantorigo',instance:'test'}));
+  res.setHeader('Content-Type','application/json');res.end(JSON.stringify({app:'cantonese-tools',instance:'test'}));
  });
  await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
  const port=(server.address() as {port:number}).port;

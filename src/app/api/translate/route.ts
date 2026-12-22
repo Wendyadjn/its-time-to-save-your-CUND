@@ -1,3 +1,4 @@
+import { localAI } from "../../../lib/local-ai";
 import { serviceUsage, trackServiceCall } from "../../../lib/service-usage";
 import { getAiService } from "../../../lib/ai-service";
 import { MAX_LENGTH, type Direction } from "../../../lib/translation";
@@ -47,7 +48,8 @@ export async function POST(request: Request) {
   const text = body.text.trim();
   if (!text || Array.from(text).length > MAX_LENGTH) return failure(`请输入 1–${MAX_LENGTH} 字文本。`, 400);
   const direction = body.direction as Direction;
-  if ("provider" in body && !["groq", "siliconflow"].includes(body.provider as string)) return failure("翻译服务选择无效。", 400);
+  if ("provider" in body && !["groq", "siliconflow", "local"].includes(body.provider as string)) return failure("翻译服务选择无效。", 400);
+  if (process.env.LOCAL_AI_ONLY === "1") return localAI(text, direction, request.signal);
   const service = getAiService("provider" in body ? body.provider as string : undefined);
   if (!service) return failure("AI_PROVIDER 只能设置为 groq 或 siliconflow，请检查服务端配置。", 503);
   const apiKey = service.key;
@@ -80,6 +82,7 @@ export async function POST(request: Request) {
     });
     if (service.id === "groq") await serviceUsage().recordGroqQuota(apiKey, service.translationModel, upstream.headers).catch(() => {});
     if (!upstream.ok) {
+      if (service.id === "siliconflow" && upstream.status === 402) return failure("硅基流动因余额不足拒绝请求。可使用本机模式，无需充值。", 402);
       if (service.id === "siliconflow") return failure(upstream.status === 429 ? "硅基流动额度或速率达到上限，请稍后重试。" : upstream.status === 401 || upstream.status === 403 ? "硅基流动拒绝请求，请检查 SILICONFLOW_API_KEY、网络及模型访问权限。" : "硅基流动翻译暂不可用，请稍后重试。", upstream.status === 429 ? 429 : 502);
       if (upstream.status === 429) return failure("Groq 免费额度或速率达到上限，请稍后重试，并在控制台查看额度。", 429);
       if (upstream.status === 401) return failure("Groq 密钥验证失败。请检查 .env.local 中的 GROQ_API_KEY；若已更新，请停止并重新启动开发服务。", 502);

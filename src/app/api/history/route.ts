@@ -16,6 +16,7 @@ async function authenticate(request: Request) {
   if (!token || token.length > 8192) return failure("请先登录后再访问历史记录。", 401);
   const client = createClient(config.url, config.key, { global: { headers: { Authorization: `Bearer ${token}` }, fetch: (url, init) => fetch(url, { ...init, cache: "no-store", signal: AbortSignal.any([...(request.method === "GET" ? [request.signal] : []), ...(init?.signal ? [init.signal] : []), AbortSignal.timeout(20000)]) }) }, auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
   const { data, error } = await client.auth.getUser(token);
+  if (error && (!error.status || error.status >= 500)) return failure("云端暂时无法连接，请检查网络或 Supabase 项目状态。", 503);
   if (error || !data.user) return failure("登录已失效，请重新登录。", 401);
   return { client, userId: data.user.id };
 }

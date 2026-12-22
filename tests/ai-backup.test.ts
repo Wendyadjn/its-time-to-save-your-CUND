@@ -55,10 +55,10 @@ test("备用服务使用独立密钥和模型，不请求 Groq；缺失置信度
     assert.equal(recognized.segments[0].start, null);
     assert.equal(recognized.segments[0].end, null);
     assert.match(recognized.segments[0].issue, /校对全文/);
-    for (const code of [401, 403, 429]) {
+    for (const code of [401, 402, 403, 429]) {
       status = code;
       for (const response of [await translate(translation()), await transcribe(wav())]) {
-        assert.equal(response.status, code === 429 ? 429 : 502);
+        assert.equal(response.status, code === 429 || code === 402 ? code : 502);
         const text = await response.text();
         assert.ok(text.includes("硅基流动"));
         assert.ok(!text.includes("backup-test-key"));

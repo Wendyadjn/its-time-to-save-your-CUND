@@ -5,7 +5,7 @@ export type HistoryDraft = {
   kind: "text" | "voice"; title: string; direction: Direction; sourceText: string; originalText: string;
   resultText: string; provider: string; script: Script; segments: TranscriptSegment[];
 };
-export type HistoryItem = HistoryDraft & { id: string; createdAt: string; audioUrl: string | null; audioName: string | null };
+export type HistoryItem = HistoryDraft & { id: string; createdAt: string; localAudio?: File; audioUrl: string | null; audioName: string | null };
 export type HistorySummary = { id: string; title: string; kind: "text" | "voice"; created_at: string; audio_path: string | null };
 export const isHistoryId = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 

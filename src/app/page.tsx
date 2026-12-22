@@ -8,5 +8,5 @@ import NotebookApp from "@/components/notebook-app";
 export const dynamic = "force-dynamic";
 
 export default function Page() {
-  return <ServiceCapabilities value={publicCapabilities()}><CloudHistoryProvider config={publicCloudConfig()}><NotebookApp serviceName={getAiService()?.name ?? "配置无效"} /></CloudHistoryProvider></ServiceCapabilities>;
+  return <ServiceCapabilities value={publicCapabilities()}><CloudHistoryProvider config={publicCloudConfig()}><NotebookApp serviceName={process.env.LOCAL_AI_ONLY === "1" ? "本机" : getAiService()?.name ?? "配置无效"} /></CloudHistoryProvider></ServiceCapabilities>;
 }

@@ -100,3 +100,24 @@ test("历史 API 验证身份、限制访问当前账号，原音删除失败时
     mock.mock.restore(); delete process.env.SUPABASE_URL; delete process.env.SUPABASE_PUBLISHABLE_KEY;
   }
 });
+
+test("云端连接检查区分密钥错误和断网，不泄露上游内容", async t => {
+  const { GET: status } = await import("../src/app/api/history/status/route");
+  const previous = { ...process.env };
+  try {
+    process.env.SUPABASE_URL = "https://example.supabase.co";
+    process.env.SUPABASE_PUBLISHABLE_KEY = "sb_publishable_test";
+    const mock = t.mock.method(globalThis, "fetch", async () => new Response("private", { status: 401 }));
+    assert.match((await (await status()).json()).message, /公开密钥/);
+    mock.mock.mockImplementation(async () => { throw new Error("private"); });
+    const result = await status();
+    assert.equal(result.status, 503);
+    const message = await result.text();
+    assert.match(message, /暂停/);
+    assert.doesNotMatch(message, /private|sb_publishable/);
+    mock.mock.mockImplementation(async () => Response.json({}));
+    assert.equal((await status()).status, 200);
+  } finally {
+    process.env = previous;
+  }
+});

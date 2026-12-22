@@ -83,14 +83,14 @@ export default function CantoneseApp() {
   return (
     <div className="app-shell">
       <header className="site-header">
-        <a className="brand" href="/" aria-label="敢学粤语首页"><span className="logo">粵<span>◡</span></span><span><strong>敢学粤语<span className="brand-dot">.</span></strong><small>Olivia Cantorigo</small></span></a>
+        <a className="brand" href="/" aria-label="粤语学习工具首页"><span className="logo">粵<span>◡</span></span><span><strong>粤语学习工具<span className="brand-dot">.</span></strong><small>Cantonese Tools</small></span></a>
         <div className="header-right"><div className="script-switch" role="group" aria-label="全局简繁偏好">
           {([['simplified', '简'], ['traditional', '繁'], ['auto', '自动']] as const).map(([value, label]) => <button key={value} onClick={() => chooseScript(value)} aria-pressed={script === value}>{label}</button>)}
         </div></div>
       </header>
 
       <main>
-        <section className="intro"><div className="eyebrow"><span /> 你的日常粤语学习伙伴</div><h1>感谢语音，<span>敢学粤语</span></h1></section>
+        <section className="intro"><div className="eyebrow"><span /> 你的日常粤语学习伙伴</div><h1>感谢语音，<span>粤语学习工具</span></h1></section>
         <div className="workspace-heading"><div className="tabs" role="tablist" aria-label="学习方式">
           <button id="text-tab" role="tab" aria-selected={tab === "text"} aria-controls="text-panel" onClick={() => { cancelRequest(); setTab("text"); }}><Languages size={18} />文本翻译</button>
           <button id="voice-tab" role="tab" aria-selected={tab === "voice"} aria-controls="voice-panel" onClick={() => { cancelRequest(); setTab("voice"); }}><Mic size={18} />语音转译</button>

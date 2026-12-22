@@ -42,7 +42,7 @@ export function ready(port,instance) {
       let body = '';
       response.on('data',chunk => { body += chunk; if(body.length>4096) request.destroy(); });
       response.on('error',() => finish(false));
-      response.on('end',() => { try { const data=JSON.parse(body); finish(response.statusCode===200 && data.app==='olivia-cantorigo' && data.instance===instance); } catch { finish(false); } });
+      response.on('end',() => { try { const data=JSON.parse(body); finish(response.statusCode===200 && data.app==='cantonese-tools' && data.instance===instance); } catch { finish(false); } });
     });
     request.on('timeout',() => request.destroy()); request.on('error',() => finish(false));
   });

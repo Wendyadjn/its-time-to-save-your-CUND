@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
 import type { CloudConfig } from "@/lib/cloud-config";
+import { saveLocal } from "@/lib/browser-history";
 import type { HistoryDraft } from "@/lib/history";
 
 type CloudContext = { configured: boolean; client: SupabaseClient | null; user: User | null; requestLogin: () => void; api: (url: string, init?: RequestInit) => Promise<Response> };
@@ -47,7 +48,7 @@ export function CloudHistoryProvider({ config, children }: { config: CloudConfig
     setBusy(true); setMessage("");
     try {
       const response = register ? await client.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: window.location.origin } }) : await client.auth.signInWithPassword({ email: email.trim(), password });
-      if (response.error) { setMessage(response.error.code === "email_not_confirmed" ? "请先在邮件中确认邮箱后再登录。" : register ? "注册未完成，请检查邮箱、密码及注册速率限制后重试。" : "登录失败，请检查邮箱、密码及网络后重试。"); return; }
+      if (response.error) { setMessage(!response.error.status || response.error.status >= 500 ? "无法连接 Supabase，请检查网络、项目地址及项目是否暂停。" : response.error.code === "email_not_confirmed" ? "请先在邮件中确认邮箱后再登录。" : register ? "注册未完成，请检查邮箱、密码及注册速率限制后重试。" : "登录失败，请检查邮箱、密码及网络后重试。"); return; }
       if (register && !response.data.session) setMessage("请查收确认邮件，确认后返回本页登录。未收到邮件时请检查垃圾邮件及 Supabase 邮件配置。");
     } catch { setMessage("登录服务连接失败，请稍后重试。"); }
     finally { setBusy(false); }
@@ -72,25 +73,31 @@ export function SaveHistory({ draft, audio, disabled = false }: { draft: History
   const saving = useRef(false);
   useEffect(() => { generation.current++; setMessage(""); setIncludeAudio(false); }, [draft.sourceText, draft.resultText, audio, cloud.user?.id]);
   useEffect(() => () => { generation.current++; }, []);
-  async function save() {
-    if (!cloud.user) { cloud.requestLogin(); return; }
+  async function save(local: boolean) {
+    if (!local && !cloud.user) { cloud.requestLogin(); return; }
     if (saving.current) return;
     saving.current = true;
     const current = ++generation.current;
-    const form = new FormData(); form.set("record", JSON.stringify(draft));
+    const form = new FormData(); form.set("record", JSON.stringify(draft.provider === "local" ? { ...draft, provider: "unknown" } : draft));
     if (includeAudio && audio) form.set("audio", audio);
     setBusy(true); setMessage("");
     try {
+      if (local) {
+        await saveLocal(draft, includeAudio && audio ? audio : undefined);
+        if (generation.current === current) setMessage("已保存到此浏览器，未上传云端。");
+        return;
+      }
       const response = await cloud.api("/api/history", { method: "POST", body: form });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "保存失败，当前内容仍保留。");
       if (generation.current === current) setMessage(data.duplicate ? "这份内容已保存，无需重复保存。" : includeAudio && audio ? "文字和原音已保存到私有历史。" : "文字已保存到私有历史。");
-    } catch (cause) { if (generation.current === current) setMessage(cause instanceof Error ? cause.message : "保存失败，请稍后重试。"); }
+    } catch (cause) { if (generation.current === current) setMessage(local ? "本机保存失败，请检查浏览器存储权限和剩余空间。" : cause instanceof Error ? cause.message : "保存失败，请稍后重试。"); }
     finally { saving.current = false; setBusy(false); }
   }
   return <div className="history-save">
-    {audio && <label className="cloud-help"><input type="checkbox" checked={includeAudio} disabled={busy} onChange={event => setIncludeAudio(event.target.checked)} />同时保存这份原音到私有云端</label>}
-    <button type="button" className="text-action" disabled={!cloud.configured || (Boolean(cloud.user) && (disabled || busy || !draft.sourceText.trim()))} onClick={save}>{busy ? "保存中…" : cloud.user ? "保存到历史" : "登录后保存到历史"}</button>
+    {audio && <label className="cloud-help"><input type="checkbox" checked={includeAudio} disabled={busy} onChange={event => setIncludeAudio(event.target.checked)} />同时保存这份原音</label>}
+    <button type="button" className="text-action" disabled={disabled || busy || !draft.sourceText.trim()} onClick={() => save(true)}>保存到本机</button>
+    <button type="button" className="text-action" disabled={!cloud.configured || (Boolean(cloud.user) && (disabled || busy || !draft.sourceText.trim()))} onClick={() => save(false)}>{busy ? "保存中…" : cloud.user ? "保存到云端" : "登录后保存到云端"}</button>
     <small className="cloud-help" role="status">{message || (!cloud.configured ? "云端历史尚未配置，可继续使用翻译和录音功能。" : "仅在点击保存时留存；原音默认不保存。")}</small>
   </div>;
 }

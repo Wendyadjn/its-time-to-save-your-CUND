@@ -1,6 +1,10 @@
 # 更新记录
 
-## 未发布
+## [v2.5](https://github.com/Wendyadjn/its-time-to-save-your-CUND/tree/v2.5) · 本机 AI 与历史记录
+
+- Apple 芯片 Mac 可选用本机混元翻译和 Whisper 转写，需[单独安装模型](docs/local-ai.md)。朗读仍使用 Ondoku。
+- 支持在浏览器中保存文字及可选原音、重新打开与删除，云端登录增加连接检查。
+- 更新网页名称及[口语翻译基准测试](docs/cantonese-evaluation.md)。
 
 - 精简重复的操作说明，将服务与用量入口移至页面底部右侧，避免窄屏遮挡。
 

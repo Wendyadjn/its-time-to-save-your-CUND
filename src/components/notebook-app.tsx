@@ -25,9 +25,10 @@ export default function NotebookApp({ preview = false, serviceName = "Groq" }: {
   const cloud = useCloudHistory();
   const capabilities = useServiceCapabilities();
   const lastUser = useRef<string | null>(null);
-  const [provider, setProvider] = useState(serviceName === "硅基流动" ? "siliconflow" : "groq");
-  const activeServiceName = provider === "siliconflow" ? "硅基流动" : "Groq";
-  useEffect(() => { try { const value = localStorage.getItem("canto-provider"); if (value === "groq" || value === "siliconflow") setProvider(value); } catch {} }, []);
+  const local = serviceName === "本机";
+  const [provider, setProvider] = useState(local ? "local" : serviceName === "硅基流动" ? "siliconflow" : "groq");
+  const activeServiceName = local ? "本机" : provider === "siliconflow" ? "硅基流动" : "Groq";
+  useEffect(() => { if (local) return; try { const value = localStorage.getItem("canto-provider"); if (value === "groq" || value === "siliconflow") setProvider(value); } catch {} }, [local]);
   const [tab, setTab] = useState<"text" | "read" | "voice" | "services" | "history">("text");
   const [readerText, setReaderText] = useState("");
   const [script, setScript] = useState<Script>("simplified");
@@ -37,7 +38,7 @@ export default function NotebookApp({ preview = false, serviceName = "Groq" }: {
   const [resultProvider, setResultProvider] = useState("demo");
   const [voiceHistory, setVoiceHistory] = useState<HistoryItem | null>(null);
   const [message, setMessage] = useState("");
-  const [mode, setMode] = useState<"demo" | "api">("demo");
+  const [mode, setMode] = useState<"demo" | "api">(local ? "api" : "demo");
   const [loading, setLoading] = useState(false);
   const [outputScript, setOutputScript] = useState<"simplified" | "traditional" | null>(null);
   const request = useRef<AbortController | null>(null);
@@ -52,7 +53,7 @@ export default function NotebookApp({ preview = false, serviceName = "Groq" }: {
   }, [cloud.user?.id]);
   function cancel() { request.current?.abort(); request.current = null; setLoading(false); }
   function edit(value: string) { cancel(); setInput(value); setResult(""); setMessage(""); setOutputScript(null); }
-  const aiAvailable = provider === "groq" ? capabilities.groq : capabilities.siliconflow;
+  const aiAvailable = local || (provider === "groq" ? capabilities.groq : capabilities.siliconflow);
   async function translate() {
     if (mode === "api" && !aiAvailable) { setMessage("当前服务未配置，可使用本地例句演示或选择已配置的服务。"); return; }
     cancel(); setMessage(""); setResult(""); setOutputScript(null);
@@ -62,7 +63,7 @@ export default function NotebookApp({ preview = false, serviceName = "Groq" }: {
       return;
     }
     const controller = new AbortController(); request.current = controller; setLoading(true);
-    const timeout = window.setTimeout(() => controller.abort(), 35000);
+    const timeout = window.setTimeout(() => controller.abort(), local ? 185000 : 35000);
     try {
       const response = await fetch("/api/translate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ provider, text: input, direction: reverse ? "cantonese-mandarin" : "mandarin-cantonese" }), signal: controller.signal });
       const data = await response.json();
@@ -97,25 +98,25 @@ export default function NotebookApp({ preview = false, serviceName = "Groq" }: {
 
   return <div className={`${styles.lab} ${!preview ? styles.live : ""}`}>
     {preview && <div className={styles.picker}>
-      <div className={styles.pickerTitle}><span>OLIVIA / DESIGN STUDIES</span><Link href="/">返回当前网页 ↗</Link></div>
+      <div className={styles.pickerTitle}><span>CANTONESE TOOLS / DESIGN STUDIES</span><Link href="/">返回当前网页 ↗</Link></div>
       <div className={styles.options} role="group" aria-label="设计方案">{concepts.map((item, index) => <button key={item.id} aria-pressed={concept === index} onClick={() => { setConcept(index); setMessage(""); }}><span>{item.number}</span><strong>{item.name}</strong><small>{item.tags}</small>{concept === index && <Check size={16} />}</button>)}</div>
       <p>{current.description}<span>交互 demo · 翻译使用本地例句，语音播放与录音处理使用现有 API 额度。</span></p>
     </div>}
 
     <div className={`${styles.preview} ${styles[current.id]}`}>
       <header className={styles.header}>
-        <Link href="/" className={styles.brand}><span className={styles.brandMark}>敢</span><span><strong>敢学粤语</strong><small>Olivia Cantorigo</small></span></Link>
+        <Link href="/" className={styles.brand}><span className={styles.brandMark}>粤</span><span><strong>粤语学习工具</strong><small>Cantonese Tools</small></span></Link>
         <div className={styles.script} role="group" aria-label="简繁偏好">{([['auto', '自动'], ['simplified', '简'], ['traditional', '繁']] as const).map(([value, label]) => <button key={value} aria-pressed={script === value} onClick={() => { cancel(); setScript(value); setOutputScript(null); }}>{label}</button>)}</div>
       </header>
 
       <div className={styles.body}>
-        <aside className={styles.rail}><span>OC / 01</span><div>听 · 读 · 讲</div><small>TEXT / AUDIO</small></aside>
+        <aside className={styles.rail}><span>CT / 01</span><div>听 · 读 · 讲</div><small>TEXT / AUDIO</small></aside>
         <nav className={styles.nav} aria-label="学习方式"><div><button aria-pressed={tab === "text"} onClick={() => { cancel(); setTab("text"); }}><Languages size={17}/><span>{concept === 1 ? "01 / TEXT TRACK" : "文本翻译"}</span></button><button aria-pressed={tab === "read"} onClick={() => { cancel(); setTab("read"); }}><AudioLines size={17}/><span>粤语朗读</span></button><button aria-pressed={tab === "voice"} onClick={() => { cancel(); setVoiceHistory(null); setTab("voice"); }}><Mic size={17}/><span>{concept === 1 ? "02 / VOICE TRACK" : "语音转译"}</span></button><button aria-pressed={tab === "history"} onClick={() => { cancel(); setTab("history"); }}>历史记录</button></div></nav>
 
-        {tab !== "read" && <div className={styles.modeBar}><label>翻译与转写服务<select aria-label="翻译与转写服务" value={provider} onChange={event => { cancel(); const value = event.target.value; setProvider(value); try { localStorage.setItem("canto-provider", value); } catch {} setMessage("已切换服务，已有文字仍保留。"); }}><option value="groq">Groq</option><option value="siliconflow">硅基流动（备用）</option></select></label><small>文字和录音发送至当前选择的服务；朗读使用 Ondoku。</small></div>}
+        {!local && tab !== "read" && <div className={styles.modeBar}><label>翻译与转写服务<select aria-label="翻译与转写服务" value={provider} onChange={event => { cancel(); const value = event.target.value; setProvider(value); try { localStorage.setItem("canto-provider", value); } catch {} setMessage("已切换服务，已有文字仍保留。"); }}><option value="groq">Groq</option><option value="siliconflow">硅基流动（备用）</option></select></label><small>文字和录音发送至当前选择的服务；朗读使用 Ondoku。</small></div>}
 
         {tab === "read" ? <CantoneseReader text={readerText} onChange={setReaderText} script={script} key={script} /> : tab === "history" ? <HistoryPanel onOpen={restoreHistory} /> : tab === "services" ? <ServicesPanel provider={provider} /> : <>
-        {!preview && tab === "text" && <div className={styles.modeBar}><label>翻译方式<select aria-label="翻译方式" value={mode} onChange={event => { cancel(); setMode(event.target.value as "demo" | "api"); setResult(""); setMessage(""); }}><option value="demo">本地例句演示</option><option value="api" disabled={!aiAvailable}>{activeServiceName} AI 翻译{!aiAvailable ? "（未配置）" : ""}</option></select></label><small>{mode === "api" ? `翻译文字会发送至 ${activeServiceName}，使用账户额度。` : ""}</small></div>}
+        {!preview && tab === "text" && <div className={styles.modeBar}><label>翻译方式<select aria-label="翻译方式" value={mode} onChange={event => { cancel(); setMode(event.target.value as "demo" | "api"); setResult(""); setMessage(""); }}><option value="demo">本地例句演示</option><option value="api" disabled={!aiAvailable}>{activeServiceName} AI 翻译{!aiAvailable ? "（未配置）" : ""}</option></select></label><small>{mode === "api" && !local ? `翻译文字会发送至 ${activeServiceName}，使用账户额度。` : ""}</small></div>}
         <section className={styles.workspace} aria-label={tab === "text" ? "文本翻译" : "语音转译"}>
           {tab === "text" ? <>
             <div className={styles.inputCard}><div className={styles.cardTop}><span><b>01</b> {reverse ? "粤语原文" : "普通话原文"}</span></div><label className="sr-only" htmlFor="demo-input">输入原文</label><textarea id="demo-input" value={convertScript(input, resolved)} onChange={event => edit(event.target.value)} /><div className={styles.inputBottom}><span>{Array.from(input).length} / 3000</span><div><button onClick={paste}>粘贴</button><button disabled={!input} onClick={() => edit("")}>清空</button></div></div>{reverse && input.trim() && Array.from(input).length <= 3000 && <JyutpingText key={`input-${input}`} text={convertScript(input,resolved)} />}<div className={styles.translateActions}><button className={styles.swap} aria-label="交换翻译方向" onClick={() => { cancel(); setReverse(!reverse); edit(result ? output : ""); }}><ArrowDownUp size={18}/></button><button className={styles.translate} disabled={loading || (mode === "api" && !aiAvailable) || !input.trim() || Array.from(input).length > 3000} onClick={translate}>{loading ? "翻译中…" : "翻译这句话"} <ArrowRight size={17}/></button></div></div>
@@ -127,7 +128,7 @@ export default function NotebookApp({ preview = false, serviceName = "Groq" }: {
         {tab === "text" && <section className={styles.examples}><div className={styles.examplesTitle}><span>{concept === 0 ? "日常切片" : concept === 1 ? "QUICK SAMPLES" : "常用例句"}</span></div><div className={styles.exampleGrid}>{examples.map((example,index) => <button key={example.label} onClick={() => loadExample(index)}><span className={styles.exampleNumber}>0{index+1} <small>{example.label}</small></span><strong>{convertScript(example.cantonese,resolved)}</strong><span>{example.mandarin}</span><ArrowRight size={17}/></button>)}</div></section>}
         </>}
         <button type="button" className="services-shortcut" aria-pressed={tab === "services"} onClick={() => { cancel(); setTab("services"); }}>服务与用量</button>
-        <footer className={styles.footer}><span>Olivia Cantorigo</span><span>粤普翻译 / 粤拼标注 / 语音转译</span><BookOpen size={17}/></footer>
+        <footer className={styles.footer}><span>Cantonese Tools</span><span>粤普翻译 / 粤拼标注 / 语音转译</span><BookOpen size={17}/></footer>
       </div>
     </div>
   </div>;

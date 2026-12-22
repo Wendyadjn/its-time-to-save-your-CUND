@@ -1,3 +1,4 @@
+import { localAI } from "../../../lib/local-ai";
 import { serviceUsage, trackServiceCall } from "../../../lib/service-usage";
 import { getAiService } from "../../../lib/ai-service";
 import { reviewTranscription } from "../../../lib/transcription";
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
     for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
     const form = await new Response(bytes, { headers: { "Content-Type": request.headers.get("content-type")! } }).formData();
     const selected = form.get("provider");
-    if (selected !== null && (typeof selected !== "string" || !["groq", "siliconflow"].includes(selected) || form.getAll("provider").length !== 1)) return failure("转写服务选择无效。", 400);
+    if (selected !== null && (typeof selected !== "string" || !["groq", "siliconflow", "local"].includes(selected) || form.getAll("provider").length !== 1)) return failure("转写服务选择无效。", 400);
     provider = selected ?? undefined;
     const audio = form.get("file");
     if (!(audio instanceof File) || form.getAll("file").length !== 1) return failure("请上传一个音频文件。", 400);
@@ -48,6 +49,7 @@ export async function POST(request: Request) {
   } catch { return failure("无法读取上传文件，请重新选择音频。", 400); }
   const durationError = await validateAudioDuration(file);
   if (durationError) return failure(durationError, 422);
+  if (process.env.LOCAL_AI_ONLY === "1") return localAI(file, "audio", request.signal);
   const service = getAiService(provider);
   if (!service) return failure("AI_PROVIDER 只能设置为 groq 或 siliconflow，请检查服务端配置。", 503);
   const key = service.key;
@@ -72,6 +74,7 @@ export async function POST(request: Request) {
     });
     if (service.id === "groq") await serviceUsage().recordGroqQuota(service.key!, service.speechModel, response.headers).catch(() => {});
     if (!response.ok) {
+      if (service.id === "siliconflow" && response.status === 402) return failure("硅基流动因余额不足拒绝请求。可使用本机模式，无需充值。", 402);
       if (service.id === "siliconflow") return failure(response.status === 429 ? "硅基流动语音额度或速率达到上限，请稍后重试。" : response.status === 401 || response.status === 403 ? "硅基流动拒绝语音请求，请检查 SILICONFLOW_API_KEY、网络及模型访问权限。" : "硅基流动无法完成转写，请检查音频格式后重试。", response.status === 429 ? 429 : 502);
       if (response.status === 429) return failure("Groq 语音免费额度或速率达到上限，请稍后重试。", 429);
       if (response.status === 401) return failure("Groq 密钥验证失败。请检查 .env.local 中的 GROQ_API_KEY；若已更新，请停止并重新启动开发服务。", 502);

@@ -8,5 +8,5 @@ import NotebookApp from "@/components/notebook-app";
 export const dynamic = "force-dynamic";
 
 export default function DesignLab() {
-  return <ServiceCapabilities value={publicCapabilities()}><CloudHistoryProvider config={publicCloudConfig()}><NotebookApp preview serviceName={getAiService()?.name ?? "配置无效"} /></CloudHistoryProvider></ServiceCapabilities>;
+  return <ServiceCapabilities value={publicCapabilities()}><CloudHistoryProvider config={publicCloudConfig()}><NotebookApp preview serviceName={process.env.LOCAL_AI_ONLY === "1" ? "本机" : getAiService()?.name ?? "配置无效"} /></CloudHistoryProvider></ServiceCapabilities>;
 }

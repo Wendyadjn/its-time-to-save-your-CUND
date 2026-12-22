@@ -14,7 +14,7 @@ import type { TranscriptSegment } from "@/lib/transcription";
 
 export default function VoiceRecorder({ script, serviceName = "Groq", provider, initialHistory }: { script: Script; serviceName?: string; provider?: string; initialHistory?: HistoryItem }) {
   const capabilities = useServiceCapabilities();
-  const aiAvailable = (provider ?? (serviceName === "硅基流动" ? "siliconflow" : "groq")) === "siliconflow" ? capabilities.siliconflow : capabilities.groq;
+  const aiAvailable = provider === "local" || ((provider ?? (serviceName === "硅基流动" ? "siliconflow" : "groq")) === "siliconflow" ? capabilities.siliconflow : capabilities.groq);
   const [status, setStatus] = useState<"idle" | "requesting" | "recording" | "transcribing" | "translating">("idle");
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
@@ -74,6 +74,7 @@ export default function VoiceRecorder({ script, serviceName = "Groq", provider, 
   }, [file]);
 
   useEffect(() => {
+    if (initialHistory?.localAudio) { setFile(initialHistory.localAudio); return; }
     if (!initialHistory?.audioUrl) return;
     const controller = new AbortController();
     void fetch(initialHistory.audioUrl, { signal: controller.signal }).then(async response => {
@@ -83,7 +84,7 @@ export default function VoiceRecorder({ script, serviceName = "Groq", provider, 
       if (!controller.signal.aborted) setFile(new File([blob], initialHistory.audioName || "history.webm", { type: blob.type }));
     }).catch(cause => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "历史原音读取失败，文字仍保留。"); });
     return () => controller.abort();
-  }, [initialHistory?.id, initialHistory?.audioUrl]);
+  }, [initialHistory?.id, initialHistory?.audioUrl, initialHistory?.localAudio]);
 
   function chooseFile(value: File) {
     const invalid = validateAudio(value);
@@ -165,7 +166,7 @@ export default function VoiceRecorder({ script, serviceName = "Groq", provider, 
     setError(""); setNotice(""); setTranslation(""); setTranslationState("idle");
     if (!translateOnly) { setTranscript(""); setSegments([]); }
     const controller = new AbortController(); request.current = controller;
-    const timeout = window.setTimeout(() => controller.abort(), 100_000);
+    const timeout = window.setTimeout(() => controller.abort(), provider === "local" ? 370000 : 100_000);
     let recognized = translateOnly ? transcript : "";
     try {
       if (!translateOnly) {
@@ -220,7 +221,7 @@ export default function VoiceRecorder({ script, serviceName = "Groq", provider, 
       {status === "recording" && seconds > 0 && recordingReminder(seconds) && <p role="status" aria-live="assertive" className="record-warning">{recordingReminder(seconds)}</p>}
       <label className={`audio-upload ${busy || recording ? "is-disabled" : ""}`}><Upload size={21} /><strong>选择音频文件</strong><small>MP3 · WAV · M4A · WebM · OGG，最长 5 分钟，最大 10 MB</small><input type="file" accept={AUDIO_ACCEPT} disabled={busy || recording} onChange={event => { const value = event.target.files?.[0]; if (value) chooseFile(value); event.target.value = ""; }} /></label>
       {!aiAvailable && <p className="service-help">当前服务未配置。录音与文件试听仍可本地使用，转写和翻译需配置所选服务。</p>}
-      <small>录音与上传均不超过 5 分钟；音频与转写文字会发送至 {serviceName}，使用账户额度。</small>
+      <small>录音与上传均不超过 5 分钟；{provider === "local" ? "在本机转写和翻译。" : `音频与转写文字会发送至 ${serviceName}，使用账户额度。`}</small>
       {file && <div className="audio-preview"><strong>{file.name}</strong><small>{(file.size / 1024 / 1024).toFixed(2)} MB</small>{preview && <audio ref={originalAudio} key={preview} controls src={preview} preload="metadata" />}<button className="primary" disabled={!aiAvailable || busy || recording} onClick={() => processAudio()}>{status === "transcribing" ? "正在转写…" : status === "translating" ? "正在翻译…" : "开始转写并翻译"}</button></div>}
     </div>
     <p role="alert" className={error ? "feedback error" : "sr-only"}>{error}</p>
