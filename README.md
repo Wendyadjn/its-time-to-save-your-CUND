@@ -1,4 +1,4 @@
-# 敢学粤语 · Olivia Cantorigo
+# Cantonese Learning Assistant
 
 用于粤语学习的 Web 应用，支持粤普双向翻译、粤拼标注、互动朗读和录音转写，并可将学习内容保存到私有云端历史。
 
